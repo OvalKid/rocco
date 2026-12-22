@@ -13,18 +13,28 @@ video{object-fit:contain}
 button{position:fixed;right:16px;top:calc(16px + env(safe-area-inset-top));width:48px;height:48px;border:0;border-radius:50%;background:#0007;color:#fff;display:grid;place-items:center;cursor:pointer}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .on .x,button:not(.on) .w{display:none}
+a{position:fixed;display:none;outline:0;-webkit-tap-highlight-color:transparent}
+a canvas{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s,transform .3s cubic-bezier(.2,.8,.3,1.3),filter .3s}
+#txt{filter:drop-shadow(0 0 0 #1c355400)}
+a:focus-visible canvas,a:active canvas{opacity:1}
+a:focus-visible #txt,a:active #txt{transform:translateY(-5%) scale(1.03);filter:drop-shadow(0 7px 6px #1c355450)}
+@media(hover:hover){a:hover canvas{opacity:1}a:hover #txt{transform:translateY(-5%) scale(1.03);filter:drop-shadow(0 7px 6px #1c355450)}}
+a.late #bg{opacity:0!important}
+@media(prefers-reduced-motion:reduce){a canvas{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <video id="v" src="rocco.mp4" autoplay muted loop playsinline preload="auto"></video>
+<a id="k" href="https://cruehawts.com/" aria-label="Certified fresh move, tks for support, gang! Mở cruehawts.com"><canvas id="bg"></canvas><canvas id="txt"></canvas></a>
 <button id="b" aria-label="Bật / tắt tiếng"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
 <script>
 const v=document.getElementById('v'),b=document.getElementById('b');
 v.muted=true;
 v.play().catch(()=>{});
 // Trình duyệt chặn tự phát có tiếng: chạm lần đầu bất kỳ đâu để bật tiếng, chạm nữa để tắt
-document.addEventListener('click',()=>{
+document.addEventListener('click',e=>{
+  if(e.target.closest('a'))return; // bấm vào chữ thì mở web, không đụng tới tiếng
   if(v.paused){v.muted=false}else{v.muted=!v.muted}
   v.play().catch(()=>{});
   b.classList.toggle('on',!v.muted);
@@ -56,7 +66,40 @@ function paint(a){
   }
   out.globalAlpha=a;out.drawImage(mix.canvas,0,0);
 }
-(function loop(){paint(.25);requestAnimationFrame(loop)})();
+// Chữ trong video: tách thành lớp riêng để nổi lên khi rê chuột
+const TOP=.82,BOT=.965,LATE=5.8; // vùng chữ (theo chiều cao video); giây mà tay Rocco bắt đầu che chữ
+const k=document.getElementById('k'),bg=document.getElementById('bg').getContext('2d'),tx=document.getElementById('txt').getContext('2d',{willReadFrequently:true});
+let cut=false,box='';
+function text(){
+  const W=v.videoWidth,H=v.videoHeight;if(!W||v.readyState<2)return;
+  const now=[innerWidth,innerHeight,W,H].join();
+  if(box!==now){
+    box=now;const z=Math.min(innerWidth/W,innerHeight/H),w=W*z,h=H*z;
+    k.style.cssText=`left:${(innerWidth-w)/2}px;top:${(innerHeight-h)/2+h*TOP}px;width:${w}px;height:${h*(BOT-TOP)}px;`+(cut?'display:block':'');
+    k.querySelectorAll('canvas').forEach(e=>{e.style.width=w+'px';e.style.height=h*(BOT-TOP)+'px'});
+  }
+  k.classList.toggle('late',v.currentTime>LATE);
+  if(cut||v.currentTime>LATE-.5)return;
+  const y=Math.round(H*TOP),h=Math.round(H*(BOT-TOP));
+  for(const x of[bg,tx]){x.canvas.width=W;x.canvas.height=h}
+  tx.drawImage(v,0,y,W,h,0,0,W,h);
+  const im=tx.getImageData(0,0,W,h),d=im.data;let n=0,r=0,g=0,b=0;
+  for(let i=0;i<d.length;i+=4)if(d[i+2]-d[i]>55){n++;r+=d[i];g+=d[i+1];b+=d[i+2]}
+  cut=true;
+  if(n<W*h*.1)return; // video không có chữ thì không bật link
+  for(let i=0;i<d.length;i+=4){
+    d[i+3]=255*Math.min(1,Math.max(0,(d[i+2]-d[i]-12)/45));d[i]=r/n;d[i+1]=g/n;d[i+2]=b/n;
+  }
+  tx.putImageData(im,0,0);
+  // miếng nền sạch che chữ gốc: hoà từ hàng ngay trên chữ xuống hàng ngay dưới chữ
+  for(let j=0;j<h;j++){
+    bg.globalAlpha=1;bg.drawImage(v,0,y,W,2,0,j,W,1);
+    bg.globalAlpha=j/h;bg.drawImage(v,0,y+h-2,W,2,0,j,W,1);
+  }
+  k.style.display='block';
+}
+addEventListener('pageshow',()=>v.play().catch(()=>{}));
+(function loop(){paint(.25);text();requestAnimationFrame(loop)})();
 </script>
 </body>
 </html>
