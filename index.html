@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rocco</title>
+<meta property="og:title" content="Rocco">
+<meta name="theme-color" content="#d9d0cb">
+<style>
+html,body{margin:0;height:100%;background:#d9d0cb;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+@media(min-aspect-ratio:3/4){video{object-fit:contain}}
+button{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:52px;height:52px;border:0;border-radius:50%;background:#0009;color:#fff;display:grid;place-items:center;cursor:pointer}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.on .x,button:not(.on) .w{display:none}
+</style>
+</head>
+<body>
+<video id="v" src="rocco.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+<button id="b" aria-label="Bật / tắt tiếng"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="m17 9 5 6m0-6-5 6"/></svg></button>
+<script>
+const v=document.getElementById('v'),b=document.getElementById('b');
+v.muted=true;
+v.play().catch(()=>{});
+// Trình duyệt chặn tự phát có tiếng: chạm lần đầu bất kỳ đâu để bật tiếng, chạm nữa để tắt
+document.addEventListener('click',()=>{
+  if(v.paused){v.muted=false}else{v.muted=!v.muted}
+  v.play().catch(()=>{});
+  b.classList.toggle('on',!v.muted);
+});
+</script>
+</body>
+</html>
